@@ -42,649 +42,560 @@ import java.util.*;
 
 public class MotorCobrosMasivos {
 
-    // ============================================================
-    // EXCEL MAESTRO POL GLOB
-    // ============================================================
+	// ============================================================
+	// EXCEL MAESTRO POL GLOB
+	// ============================================================
 
-    private static final String EXCEL_POL_GLOB =
-            "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\Linea Negocio-POL GLOB.xlsx";
+	private static final String EXCEL_POL_GLOB = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\Linea Negocio-POL GLOB.xlsx";
 
-    // ============================================================
-    // CARPETA EXCELES VARIABLES
-    // ============================================================
+	// ============================================================
+	// CARPETA EXCELES VARIABLES
+	// ============================================================
 
-    private static final String CARPETA_EXCELES =
-            "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\CARPETA_EXCELES_CHEQUES\\";
+	private static final String CARPETA_EXCELES = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\CARPETA_EXCELES_CHEQUES\\";
 
-    // ============================================================
-    // CARPETA SALIDA CSV
-    // ============================================================
+	// ============================================================
+	// CARPETA SALIDA CSV
+	// ============================================================
 
-    private static final String CARPETA_SALIDA =
-            "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\ARCHIVOS_DE_SALIDA\\";
+	private static final String CARPETA_SALIDA = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\ARCHIVOS_DE_SALIDA\\";
 
-    // ============================================================
-    // FORMATO FECHA
-    // ============================================================
+	// ============================================================
+	// FORMATO FECHA
+	// ============================================================
 
-    private static final DateTimeFormatter FORMATO_FECHA =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    // ============================================================
-    // MAIN
-    // ============================================================
+	// ============================================================
+	// MAIN
+	// ============================================================
 
-    public static void main(String[] args) {
+	public static void main(String[] args) {
 
-        IOUtils.setByteArrayMaxOverride(500_000_000);
+		IOUtils.setByteArrayMaxOverride(500_000_000);
 
-        try {
+		try {
 
-            // ====================================================
-            // CARGAR MAESTRO POL GLOB
-            // ====================================================
+			// ====================================================
+			// CARGAR MAESTRO POL GLOB
+			// ====================================================
 
-            List<RegistroPolGlob> maestroPolGlob =
-                    cargarMaestroPolGlob(EXCEL_POL_GLOB);
+			List<RegistroPolGlob> maestroPolGlob = cargarMaestroPolGlob(EXCEL_POL_GLOB);
 
-            // ====================================================
-            // MAPA:
-            //
-            // KEY   = NUMERO CHEQUE
-            // VALUE = LISTA LINEAS CSV
-            // ====================================================
+			// ====================================================
+			// MAPA:
+			//
+			// KEY = NUMERO CHEQUE
+			// VALUE = LISTA LINEAS CSV
+			// ====================================================
 
-            Map<String, List<String>> registrosPorCheque =
-                    new HashMap<>();
+			Map<String, List<String>> registrosPorCheque = new HashMap<>();
 
-            // ====================================================
-            // LEER CARPETA EXCELES
-            // ====================================================
+			// ====================================================
+			// LEER CARPETA EXCELES
+			// ====================================================
 
-            File carpeta = new File(CARPETA_EXCELES);
+			File carpeta = new File(CARPETA_EXCELES);
 
-            File[] archivos = carpeta.listFiles((dir, name) ->
+			File[] archivos = carpeta.listFiles((dir, name) ->
 
-                    !name.startsWith("~$")
-                            && name.toLowerCase().endsWith(".xlsx")
-            );
+			!name.startsWith("~$") && name.toLowerCase().endsWith(".xlsx"));
 
-            if (archivos == null || archivos.length == 0) {
+			if (archivos == null || archivos.length == 0) {
 
-                System.out.println("No se encontraron archivos.");
-                return;
-            }
+				System.out.println("No se encontraron archivos.");
+				return;
+			}
 
-            // ====================================================
-            // RECORRER EXCELES
-            // ====================================================
+			// ====================================================
+			// RECORRER EXCELES
+			// ====================================================
 
-            for (File archivoExcel : archivos) {
+			for (File archivoExcel : archivos) {
 
-                System.out.println("\n===================================");
-                System.out.println("Procesando: "
-                        + archivoExcel.getName());
+				System.out.println("\n===================================");
+				System.out.println("Procesando: " + archivoExcel.getName());
 
-                procesarArchivoVariable(
-                        archivoExcel,
-                        maestroPolGlob,
-                        registrosPorCheque
-                );
-            }
+				procesarArchivoVariable(archivoExcel, maestroPolGlob, registrosPorCheque);
+			}
 
-            // ====================================================
-            // GENERAR CSV
-            // ====================================================
+			// ====================================================
+			// GENERAR CSV
+			// ====================================================
 
-            generarCsvPorCheque(registrosPorCheque);
+			generarCsvPorCheque(registrosPorCheque);
 
-            System.out.println("\n✅ PROCESO FINALIZADO");
+			System.out.println("\n✅ PROCESO FINALIZADO");
 
-        } catch (Exception e) {
+		} catch (Exception e) {
 
-            e.printStackTrace();
-        }
-    }
+			e.printStackTrace();
+		}
+	}
 
-    // ============================================================
-    // CARGAR MAESTRO POL GLOB
-    // ============================================================
+	// ============================================================
+	// CARGAR MAESTRO POL GLOB
+	// ============================================================
 
-    private static List<RegistroPolGlob> cargarMaestroPolGlob(
-            String ruta
-    ) throws Exception {
+	private static List<RegistroPolGlob> cargarMaestroPolGlob(String ruta) throws Exception {
 
-        List<RegistroPolGlob> lista =
-                new ArrayList<>();
+		List<RegistroPolGlob> lista = new ArrayList<>();
 
-        try (FileInputStream fis =
-                     new FileInputStream(ruta);
+		try (FileInputStream fis = new FileInputStream(ruta);
 
-             Workbook workbook =
-                     WorkbookFactory.create(fis)) {
+				Workbook workbook = WorkbookFactory.create(fis)) {
 
-            Sheet sheet = workbook.getSheetAt(0);
+			Sheet sheet = workbook.getSheetAt(0);
 
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 
-                Row row = sheet.getRow(i);
+				Row row = sheet.getRow(i);
 
-                if (row == null) continue;
+				if (row == null)
+					continue;
 
-                RegistroPolGlob reg =
-                        new RegistroPolGlob();
+				RegistroPolGlob reg = new RegistroPolGlob();
 
-                // M = LINEA
-                reg.linea =
-                        getCellAsString(row.getCell(12));
+				// M = LINEA
+				reg.linea = getCellAsString(row.getCell(12));
 
-                // Q = OP GLOBAL PRODUCTO 50
-                reg.opGlobal50 =
-                        getCellAsString(row.getCell(16));
+				// Q = OP GLOBAL PRODUCTO 50
+				reg.opGlobal50 = getCellAsString(row.getCell(16));
 
-                // S = OP GLOBAL PRODUCTO 23
-                reg.opGlobal23 =
-                        getCellAsString(row.getCell(18));
+				// S = OP GLOBAL PRODUCTO 23
+				reg.opGlobal23 = getCellAsString(row.getCell(18));
 
-                // T = JUR
-                reg.jur =
-                        getCellAsString(row.getCell(19));
+				// T = JUR
+				reg.jur = getCellAsString(row.getCell(19));
 
-                // U = UDO
-                reg.udo =
-                        getCellAsString(row.getCell(20));
+				// U = UDO
+				reg.udo = getCellAsString(row.getCell(20));
 
-                lista.add(reg);
-            }
-        }
+				lista.add(reg);
+			}
+		}
 
-        System.out.println("✅ Maestro POL GLOB cargado");
+		System.out.println("✅ Maestro POL GLOB cargado");
 
-        return lista;
-    }
+		return lista;
+	}
 
-    // ============================================================
-    // PROCESAR ARCHIVO VARIABLE
-    // ============================================================
+	// ============================================================
+	// PROCESAR ARCHIVO VARIABLE
+	// ============================================================
 
-    private static void procesarArchivoVariable(
-            File archivoExcel,
-            List<RegistroPolGlob> maestroPolGlob,
-            Map<String, List<String>> registrosPorCheque
-    ) throws Exception {
+	private static void procesarArchivoVariable(File archivoExcel, List<RegistroPolGlob> maestroPolGlob,
+			Map<String, List<String>> registrosPorCheque) throws Exception {
 
-        try (FileInputStream fis =
-                     new FileInputStream(archivoExcel);
+		try (FileInputStream fis = new FileInputStream(archivoExcel);
 
-             Workbook workbook =
-                     WorkbookFactory.create(fis)) {
+				Workbook workbook = WorkbookFactory.create(fis)) {
 
-            Sheet sheet = workbook.getSheetAt(0);
+			Sheet sheet = workbook.getSheetAt(0);
 
-            // ====================================================
-            // VERIFICAR SI ES ARCHIVO ESPECIAL
-            // ====================================================
+			// ====================================================
+			// VERIFICAR SI ES ARCHIVO ESPECIAL
+			// ====================================================
 
-            boolean archivoEspecial =
-                    archivoExcel.getName()
-                            .toUpperCase()
-                            .contains("COMPAÑIA DE SEGUROS");
+			boolean archivoEspecial = archivoExcel.getName().toUpperCase().contains("COMPAÑIA DE SEGUROS");
 
-            // ====================================================
-            // RECORRER FILAS
-            // ====================================================
+			// ====================================================
+			// RECORRER FILAS
+			// ====================================================
 
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 
-                Row row = sheet.getRow(i);
+				Row row = sheet.getRow(i);
 
-                if (row == null) continue;
+				if (row == null)
+					continue;
 
-                // =================================================
-                // K = NUMERO CHEQUE
-                // =================================================
+				// =================================================
+				// K = NUMERO CHEQUE
+				// =================================================
 
-                String numeroCheque =
-                        normalizarTexto(
-                                getCellAsString(row.getCell(10))
-                        );
+				String numeroCheque = normalizarTexto(getCellAsString(row.getCell(10)));
 
-                // =================================================
-                // IGNORAR FILAS SIN CHEQUE
-                // =================================================
+				// =================================================
+				// IGNORAR FILAS SIN CHEQUE
+				// =================================================
 
-                if (numeroCheque.isEmpty()
-                        || numeroCheque.equalsIgnoreCase("Nro.")
-                        || numeroCheque.equalsIgnoreCase("NRO")) {
+				if (numeroCheque.isEmpty() || numeroCheque.equalsIgnoreCase("Nro.")
+						|| numeroCheque.equalsIgnoreCase("NRO")) {
 
-                    continue;
-                }
+					continue;
+				}
 
-                // =================================================
-                // PRODUCTO
-                // =================================================
+				// =================================================
+				// PRODUCTO
+				// =================================================
 
-                String producto;
+				String producto;
 
-                if (!archivoEspecial) {
+				if (!archivoEspecial) {
 
-                    String nombre =
-                            archivoExcel.getName()
-                                    .toUpperCase();
+					String nombre = archivoExcel.getName().toUpperCase();
 
-                    // VIDA OBLIGATORIO = 23
+					// VIDA OBLIGATORIO = 23
 
-                    if (nombre.contains("VIDA OBLIGATORIO")) {
+					if (nombre.contains("VIDA OBLIGATORIO")) {
 
-                        producto = "23";
+						producto = "23";
 
-                    }
+					}
 
-                    // TODO LO DEMAS = 50
+					// TODO LO DEMAS = 50
 
-                    else {
+					else {
 
-                        producto = "50";
-                    }
+						producto = "50";
+					}
 
-                }
+				}
 
-                // =================================================
-                // ARCHIVO ESPECIAL
-                // =================================================
+				// =================================================
+				// ARCHIVO ESPECIAL
+				// =================================================
 
-                else {
+				else {
 
-                    producto = "0";
-                }
+					producto = "0";
+				}
 
-                // =================================================
-                // CUENTA CONTABLE
-                // =================================================
+				// =================================================
+				// CUENTA CONTABLE
+				// =================================================
 
-                String cuentaContable;
+				String cuentaContable;
 
-                if (producto.equals("0")) {
+				if (producto.equals("0")) {
 
-                    cuentaContable = "0";
+					cuentaContable = "0";
 
-                } else {
+				} else {
 
-                    cuentaContable =
-                            obtenerCuentaContable(producto);
-                }
+					cuentaContable = obtenerCuentaContable(producto);
+				}
 
-                // =================================================
-                // F = JUR
-                // =================================================
+				// =================================================
+				// F = JUR
+				// =================================================
 
-                String jur =
-                        getCellAsString(row.getCell(5));
+				String jur = getCellAsString(row.getCell(5));
 
-                // =================================================
-                // G = UDO
-                // =================================================
+				// =================================================
+				// G = UDO
+				// =================================================
 
-                String udo =
-                        getCellAsString(row.getCell(6));
+				String udo = getCellAsString(row.getCell(6));
 
-                // =================================================
-                // M = IMPORTE
-                // =================================================
+				// =================================================
+				// M = IMPORTE
+				// =================================================
 
-                String importe =
-                        getCellAsString(row.getCell(12));
+				String importe = getCellAsString(row.getCell(12));
 
-                // =================================================
-                // IGNORAR FILAS SIN IMPORTE
-                // =================================================
+				// =================================================
+				// IGNORAR FILAS SIN IMPORTE
+				// =================================================
 
-                if (importe.isEmpty()) {
+				if (importe.isEmpty()) {
 
-                    System.out.println(
-                            "⚠ Importe vacío fila: "
-                                    + (i + 1));
+					System.out.println("⚠ Importe vacío fila: " + (i + 1));
 
-                    continue;
-                }
+					continue;
+				}
 
-                // =================================================
-                // N = MES
-                // =================================================
+				// =================================================
+				// N = MES
+				// =================================================
 
-                String mes =
-                        getCellAsString(row.getCell(13));
+				String mes = getCellAsString(row.getCell(13));
 
-                // =================================================
-                // O = AÑO
-                // =================================================
+				// =================================================
+				// O = AÑO
+				// =================================================
 
-                String anio =
-                        getCellAsString(row.getCell(14));
+				String anio = getCellAsString(row.getCell(14));
 
-                // =================================================
-                // FECHA
-                // =================================================
+				// =================================================
+				// FECHA
+				// =================================================
 
-                String fechaPago;
+				String fechaPago;
 
-                boolean mesValido =
-                        mes.matches("\\d+");
+				boolean mesValido = mes.matches("\\d+");
 
-                boolean anioValido =
-                        anio.matches("\\d+");
+				boolean anioValido = anio.matches("\\d+");
 
-                boolean mesInvalido =
-                        mes.isEmpty()
-                                || mes.equals("0")
-                                || !mesValido;
+				boolean mesInvalido = mes.isEmpty() || mes.equals("0") || !mesValido;
 
-                boolean anioInvalido =
-                        anio.isEmpty()
-                                || anio.equals("0")
-                                || !anioValido;
+				boolean anioInvalido = anio.isEmpty() || anio.equals("0") || !anioValido;
 
-                // =================================================
-                // FECHA INVALIDA
-                // =================================================
+				// =================================================
+				// FECHA INVALIDA
+				// =================================================
 
-                if (mesInvalido || anioInvalido) {
+				if (mesInvalido || anioInvalido) {
 
-                    System.out.println(
-                            "⚠ Fecha inválida en fila: "
-                                    + (i + 1)
-                                    + " | MES="
-                                    + mes
-                                    + " | AÑO="
-                                    + anio
-                    );
+					System.out.println("⚠ Fecha inválida en fila: " + (i + 1) + " | MES=" + mes + " | AÑO=" + anio);
 
-                    fechaPago = "00/00/0000";
+					fechaPago = "00/00/0000";
 
-                }
+				}
 
-                // =================================================
-                // FECHA VALIDA
-                // =================================================
+				// =================================================
+				// FECHA VALIDA
+				// =================================================
 
-                else {
+				else {
 
-                    fechaPago =
-                            obtenerUltimoDiaMes(mes, anio);
-                }
+					fechaPago = obtenerUltimoDiaMes(mes, anio);
+				}
 
-                // =================================================
-                // VALORES DEFAULT
-                // =================================================
+				// =================================================
+				// VALORES DEFAULT
+				// =================================================
 
-                String linea = "0";
+				String linea = "0";
+				String opGlobal = "0";
 
-                String opGlobal = "0";
+				// =================================================
+				// SOLO PARA PRODUCTOS VALIDOS
+				// =================================================
 
-                // =================================================
-                // SOLO BUSCAR MAESTRO
-                // SI PRODUCTO ES VALIDO
-                // =================================================
+				if (!producto.equals("0")) {
 
-                if (!producto.equals("0")) {
+					// =============================================
+					// SI NO ENCUENTRA MATCH
+					// DEFAULT = LINEA 5
+					// =============================================
 
-                    linea = "5";
+					linea = "5";
 
-                    opGlobal = "";
+					// =============================================
+					// OP GLOBAL DEFAULT SEGUN PRODUCTO
+					// PARA LINEA 5
+					// =============================================
 
-                    for (RegistroPolGlob reg : maestroPolGlob) {
+					if (producto.equals("23")) {
 
-                        boolean coincide =
-                                reg.jur.equals(jur)
-                                        && reg.udo.equals(udo);
+						opGlobal = "731386";
 
-                        if (coincide) {
+					} else if (producto.equals("50")) {
 
-                            linea = reg.linea;
+						opGlobal = "717081";
+					}
 
-                            if (producto.equals("23")) {
+					// =============================================
+					// BUSCAR MATCH JUR + UDO
+					// =============================================
 
-                                opGlobal =
-                                        reg.opGlobal23;
+					for (RegistroPolGlob reg : maestroPolGlob) {
 
-                            } else {
+						boolean coincide = reg.jur.equals(jur) && reg.udo.equals(udo);
 
-                                opGlobal =
-                                        reg.opGlobal50;
-                            }
+						if (coincide) {
 
-                            break;
-                        }
-                    }
-                }
+							// =====================================
+							// LINEA REAL
+							// =====================================
 
-                // =================================================
-                // ARMAR LINEA CSV
-                // =================================================
+							linea = reg.linea;
 
-                String lineaCsv = String.join(";",
-                        producto,
-                        opGlobal,
-                        linea,
-                        fechaPago,
-                        cuentaContable,
-                        importe
-                );
+							// =====================================
+							// OP GLOBAL REAL
+							// =====================================
 
-                // =================================================
-                // AGRUPAR POR CHEQUE
-                // =================================================
+							if (producto.equals("23")) {
 
-                registrosPorCheque
-                        .computeIfAbsent(
-                                numeroCheque,
-                                k -> new ArrayList<>()
-                        )
-                        .add(lineaCsv);
-            }
-        }
-    }
+								if (!reg.opGlobal23.isEmpty()) {
 
-    // ============================================================
-    // GENERAR CSV POR CHEQUE
-    // ============================================================
+									opGlobal = reg.opGlobal23;
+								}
 
-    private static void generarCsvPorCheque(
-            Map<String, List<String>> registrosPorCheque
-    ) throws Exception {
+							} else if (producto.equals("50")) {
 
-        for (String cheque :
-                registrosPorCheque.keySet()) {
+								if (!reg.opGlobal50.isEmpty()) {
 
-            String rutaSalida =
-                    CARPETA_SALIDA
-                            + cheque
-                            + ".csv";
+									opGlobal = reg.opGlobal50;
+								}
+							}
 
-            BigDecimal total =
-                    BigDecimal.ZERO;
+							break;
+						}
+					}
+				}
+				// =================================================
+				// ARMAR LINEA CSV
+				// =================================================
 
-            try (BufferedWriter writer =
-                         Files.newBufferedWriter(
-                                 Paths.get(rutaSalida))) {
+				String lineaCsv = String.join(";", producto, opGlobal, linea, fechaPago, cuentaContable, importe);
 
-                for (String linea :
-                        registrosPorCheque.get(cheque)) {
+				// =================================================
+				// AGRUPAR POR CHEQUE
+				// =================================================
 
-                    writer.write(linea);
+				registrosPorCheque.computeIfAbsent(numeroCheque, k -> new ArrayList<>()).add(lineaCsv);
+			}
+		}
+	}
 
-                    writer.newLine();
+	// ============================================================
+	// GENERAR CSV POR CHEQUE
+	// ============================================================
 
-                    // ============================================
-                    // SEPARAR CAMPOS CSV
-                    // ============================================
+	private static void generarCsvPorCheque(Map<String, List<String>> registrosPorCheque) throws Exception {
 
-                    String[] partes =
-                            linea.split(";");
+		for (String cheque : registrosPorCheque.keySet()) {
 
-                    // ============================================
-                    // VALIDAR IMPORTE
-                    // ============================================
+			String rutaSalida = CARPETA_SALIDA + cheque + ".csv";
 
-                    if (partes.length > 5) {
+			BigDecimal total = BigDecimal.ZERO;
 
-                        String importe =
-                                partes[5];
+			try (BufferedWriter writer = Files.newBufferedWriter(Paths.get(rutaSalida))) {
 
-                        if (!importe.isEmpty()) {
+				for (String linea : registrosPorCheque.get(cheque)) {
 
-                            total = total.add(
-                                    new BigDecimal(importe)
-                            );
-                        }
+					writer.write(linea);
 
-                    } else {
+					writer.newLine();
 
-                        System.out.println(
-                                "⚠ Línea CSV incompleta: "
-                                        + linea
-                        );
-                    }
-                }
+					// ============================================
+					// SEPARAR CAMPOS CSV
+					// ============================================
 
-                // ================================================
-                // TOTAL FINAL
-                // ================================================
+					String[] partes = linea.split(";");
 
-                writer.newLine();
+					// ============================================
+					// VALIDAR IMPORTE
+					// ============================================
 
-                writer.write(
-                        "TOTAL;;;;;"
-                                + total.toPlainString()
-                );
-            }
+					if (partes.length > 5) {
 
-            System.out.println(
-                    "✅ CSV generado: "
-                            + cheque);
-        }
-    }
+						String importe = partes[5];
 
-    // ============================================================
-    // CUENTA CONTABLE
-    // ============================================================
+						if (!importe.isEmpty()) {
 
-    private static String obtenerCuentaContable(
-            String producto
-    ) {
+							total = total.add(new BigDecimal(importe));
+						}
 
-        switch (producto) {
+					} else {
 
-            case "23":
+						System.out.println("⚠ Línea CSV incompleta: " + linea);
+					}
+				}
 
-                return "1030101010100040000";
+				// ================================================
+				// TOTAL FINAL
+				// ================================================
 
-            case "50":
+				writer.newLine();
 
-                return "1030101010100070000";
+				writer.write("TOTAL;;;;;" + total.toPlainString());
+			}
 
-            default:
+			System.out.println("✅ CSV generado: " + cheque);
+		}
+	}
 
-                return "0";
-        }
-    }
+	// ============================================================
+	// CUENTA CONTABLE
+	// ============================================================
 
-    // ============================================================
-    // OBTENER ULTIMO DIA MES
-    // ============================================================
+	private static String obtenerCuentaContable(String producto) {
 
-    private static String obtenerUltimoDiaMes(
-            String mesStr,
-            String anioStr
-    ) {
+		switch (producto) {
 
-        int mes =
-                Integer.parseInt(mesStr);
+		case "23":
 
-        int anio =
-                Integer.parseInt(anioStr);
+			return "1030101010100040000";
 
-        YearMonth yearMonth =
-                YearMonth.of(anio, mes);
+		case "50":
 
-        return yearMonth
-                .atEndOfMonth()
-                .format(FORMATO_FECHA);
-    }
+			return "1030101010100070000";
 
-    // ============================================================
-    // LEER CELDA STRING
-    // ============================================================
+		default:
 
-    private static String getCellAsString(
-            Cell cell
-    ) {
+			return "0";
+		}
+	}
 
-        if (cell == null) return "";
+	// ============================================================
+	// OBTENER ULTIMO DIA MES
+	// ============================================================
 
-        switch (cell.getCellType()) {
+	private static String obtenerUltimoDiaMes(String mesStr, String anioStr) {
 
-            case STRING:
+		int mes = Integer.parseInt(mesStr);
 
-                return cell
-                        .getStringCellValue()
-                        .trim();
+		int anio = Integer.parseInt(anioStr);
 
-            case NUMERIC:
+		YearMonth yearMonth = YearMonth.of(anio, mes);
 
-                double val =
-                        cell.getNumericCellValue();
+		return yearMonth.atEndOfMonth().format(FORMATO_FECHA);
+	}
 
-                BigDecimal bd =
-                        BigDecimal.valueOf(val);
+	// ============================================================
+	// LEER CELDA STRING
+	// ============================================================
 
-                return bd
-                        .stripTrailingZeros()
-                        .toPlainString();
+	private static String getCellAsString(Cell cell) {
 
-            case BOOLEAN:
+		if (cell == null)
+			return "";
 
-                return String.valueOf(
-                        cell.getBooleanCellValue()
-                );
+		switch (cell.getCellType()) {
 
-            default:
+		case STRING:
 
-                return "";
-        }
-    }
+			return cell.getStringCellValue().trim();
 
-    // ============================================================
-    // NORMALIZAR TEXTO
-    // ============================================================
+		case NUMERIC:
 
-    private static String normalizarTexto(
-            String texto
-    ) {
+			double val = cell.getNumericCellValue();
 
-        if (texto == null) {
-            return "";
-        }
+			BigDecimal bd = BigDecimal.valueOf(val);
 
-        return texto
-                .trim()
-                .replace(".0", "");
-    }
+			return bd.stripTrailingZeros().toPlainString();
 
-    // ============================================================
-    // CLASE AUXILIAR
-    // ============================================================
+		case BOOLEAN:
 
-    static class RegistroPolGlob {
+			return String.valueOf(cell.getBooleanCellValue());
 
-        String linea;
+		default:
 
-        String opGlobal23;
+			return "";
+		}
+	}
 
-        String opGlobal50;
+	// ============================================================
+	// NORMALIZAR TEXTO
+	// ============================================================
 
-        String jur;
+	private static String normalizarTexto(String texto) {
 
-        String udo;
-    }
+		if (texto == null) {
+			return "";
+		}
+
+		return texto.trim().replace(".0", "");
+	}
+
+	// ============================================================
+	// CLASE AUXILIAR
+	// ============================================================
+
+	static class RegistroPolGlob {
+
+		String linea;
+
+		String opGlobal23;
+
+		String opGlobal50;
+
+		String jur;
+
+		String udo;
+	}
 }
