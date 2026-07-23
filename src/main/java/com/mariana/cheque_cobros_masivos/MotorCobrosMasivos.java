@@ -46,19 +46,19 @@ public class MotorCobrosMasivos {
 	// EXCEL MAESTRO POL GLOB
 	// ============================================================
 
-	private static final String EXCEL_POL_GLOB = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\Linea Negocio-POL GLOB.xlsx";
+	private static final String EXCEL_POL_GLOB = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\CASA_DE_GOB_2\\Linea Negocio-POL GLOB.xlsx";
 
 	// ============================================================
 	// CARPETA EXCELES VARIABLES
 	// ============================================================
 
-	private static final String CARPETA_EXCELES = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\CARPETA_EXCELES_CHEQUES\\";
+	private static final String CARPETA_EXCELES = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\CASA_DE_GOB_2\\CARPETA_EXCELES_CHEQUES\\";
 
 	// ============================================================
 	// CARPETA SALIDA CSV
 	// ============================================================
 
-	private static final String CARPETA_SALIDA = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\ARCHIVOS_DE_SALIDA\\";
+	private static final String CARPETA_SALIDA = "C:\\MARIANA ALCOBA COMPAÑIA DE SEGUROS\\PROYECTOS_MARIANA_COMPANIA_2025\\COBROS-MASIVOS-CHEQUES\\CASA_DE_GOB_2\\ARCHIVOS_DE_SALIDA\\";
 
 	// ============================================================
 	// FORMATO FECHA
@@ -71,6 +71,8 @@ public class MotorCobrosMasivos {
 	// ============================================================
 
 	public static void main(String[] args) {
+		
+		
 
 		IOUtils.setByteArrayMaxOverride(500_000_000);
 
@@ -86,7 +88,8 @@ public class MotorCobrosMasivos {
 			// MAPA:
 			//
 			// KEY = NUMERO CHEQUE
-			// VALUE = LISTA LINEAS CSV
+			// VALUE = LISTA LINEAS CSV lote en proceso
+			
 			// ====================================================
 
 			Map<String, List<String>> registrosPorCheque = new HashMap<>();
@@ -105,11 +108,13 @@ public class MotorCobrosMasivos {
 
 				System.out.println("No se encontraron archivos.");
 				return;
+				//se relee los string del prunt 1
 			}
+			
 
 			// ====================================================
 			// RECORRER EXCELES
-			// ====================================================
+		
 
 			for (File archivoExcel : archivos) {
 
@@ -192,6 +197,15 @@ public class MotorCobrosMasivos {
 				Workbook workbook = WorkbookFactory.create(fis)) {
 
 			Sheet sheet = workbook.getSheetAt(0);
+			int filasLeidas = 0;
+			int filasProcesadas = 0;
+			int filasDescartadas = 0;
+
+			Map<String, BigDecimal> totalPorChequeArchivo =
+			        new TreeMap<>();
+
+			Map<String, Integer> filasPorChequeArchivo =
+			        new TreeMap<>();
 
 			// ====================================================
 			// VERIFICAR SI ES ARCHIVO ESPECIAL
@@ -206,6 +220,7 @@ public class MotorCobrosMasivos {
 			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 
 				Row row = sheet.getRow(i);
+				filasLeidas++;
 
 				if (row == null)
 					continue;
@@ -220,10 +235,13 @@ public class MotorCobrosMasivos {
 				// IGNORAR FILAS SIN CHEQUE
 				// =================================================
 
-				if (numeroCheque.isEmpty() || numeroCheque.equalsIgnoreCase("Nro.")
-						|| numeroCheque.equalsIgnoreCase("NRO")) {
+				if (numeroCheque.isEmpty()
+				        || numeroCheque.equalsIgnoreCase("Nro.")
+				        || numeroCheque.equalsIgnoreCase("NRO")) {
 
-					continue;
+				    filasDescartadas++;
+
+				    continue;
 				}
 
 				// =================================================
@@ -301,11 +319,12 @@ public class MotorCobrosMasivos {
 
 				if (importe.isEmpty()) {
 
-					System.out.println("⚠ Importe vacío fila: " + (i + 1));
+				    System.out.println("⚠ Importe vacío fila: " + (i + 1));
 
-					continue;
+				    filasDescartadas++;
+
+				    continue;
 				}
-
 				// =================================================
 				// N = MES
 				// =================================================
@@ -334,6 +353,9 @@ public class MotorCobrosMasivos {
 
 				// =================================================
 				// FECHA INVALIDA
+			
+			
+				
 				// =================================================
 
 				if (mesInvalido || anioInvalido) {
@@ -359,6 +381,7 @@ public class MotorCobrosMasivos {
 
 				String linea = "0";
 				String opGlobal = "0";
+				
 
 				// =================================================
 				// SOLO PARA PRODUCTOS VALIDOS
@@ -437,9 +460,68 @@ public class MotorCobrosMasivos {
 				// =================================================
 
 				registrosPorCheque.computeIfAbsent(numeroCheque, k -> new ArrayList<>()).add(lineaCsv);
+				filasProcesadas++;
+
+				try {
+
+				    BigDecimal imp =
+				            new BigDecimal(importe);
+
+				    totalPorChequeArchivo.merge(
+				            numeroCheque,
+				            imp,
+				            BigDecimal::add);
+
+				    filasPorChequeArchivo.merge(
+				            numeroCheque,
+				            1,
+				            Integer::sum);
+
+				} catch (Exception e) {
+
+				    System.out.println(
+				            "⚠ Error importe fila "
+				                    + (i + 1));
+				}
+			}
+			System.out.println();
+			System.out.println("=========== AUDITORIA ===========");
+
+			System.out.println(
+			        "Filas leidas     : "
+			                + filasLeidas);
+
+			System.out.println(
+			        "Filas procesadas : "
+			                + filasProcesadas);
+
+			System.out.println(
+			        "Filas descartadas: "
+			                + filasDescartadas);
+
+			System.out.println();
+
+			for (String cheque : totalPorChequeArchivo.keySet()) {
+
+			    System.out.println(
+			            "Cheque: "
+			                    + cheque);
+
+			    System.out.println(
+			            "   Filas : "
+			                    + filasPorChequeArchivo.get(cheque));
+
+			    System.out.println(
+			            "   Total : "
+			                    + totalPorChequeArchivo.get(cheque));
+
+			    System.out.println();
+			   
 			}
 		}
+		
 	}
+	
 
 	// ============================================================
 	// GENERAR CSV POR CHEQUE
@@ -566,6 +648,8 @@ public class MotorCobrosMasivos {
 		default:
 
 			return "";
+		
+			
 		}
 	}
 
